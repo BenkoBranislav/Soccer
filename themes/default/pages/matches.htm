@@ -1,0 +1,153 @@
+url = "/"
+layout = "default"
+title = "Zápasy"
+
+[matchesOverview]
+==
+<section class="grid-dashboard" aria-label="Prehľad zápasov">
+    <div class="hero-panel">
+        <div class="hero-panel-inner">
+            <div>
+                <p class="eyebrow">Nadchádzajúca akcia</p>
+                <h1>Najbližší zápas: Utorok 19:30</h1>
+                <p>Mestská športová hala · červení proti žltým</p>
+            </div>
+            <span class="badge team-bench">Preview režim</span>
+        </div>
+    </div>
+
+    <section aria-labelledby="statsTitle">
+        <div class="page-head">
+            <div>
+                <h2 class="section-title" id="statsTitle">Celkové štatistiky</h2>
+                <p class="section-subtitle">Výsledky z uložených zápasov</p>
+            </div>
+        </div>
+
+        <div class="bento-grid">
+            <article class="stat-card">
+                <p class="stat-label">Zápasy</p>
+                <span class="stat-value">{{ stats.matches_count }}</span>
+            </article>
+            <article class="stat-card red">
+                <p class="stat-label">Výhry červení</p>
+                <span class="stat-value red-text">{{ stats.wins.red }}</span>
+            </article>
+            <article class="stat-card yellow">
+                <p class="stat-label">Výhry žltí</p>
+                <span class="stat-value yellow-text">{{ stats.wins.yellow }}</span>
+            </article>
+            <article class="stat-card">
+                <p class="stat-label">Remízy</p>
+                <span class="stat-value">{{ stats.wins.draws }}</span>
+            </article>
+            <article class="stat-card wide">
+                <p class="stat-label">Bilancia výhier</p>
+                <span class="stat-value">
+                    <span class="red-text">{{ stats.wins.red }}</span>
+                    <span class="muted">:</span>
+                    <span class="yellow-text">{{ stats.wins.yellow }}</span>
+                </span>
+            </article>
+            <article class="stat-card wide">
+                <p class="stat-label">Najlepší strelec</p>
+                {% if stats.top_scorers|length %}
+                    {% set leader = stats.top_scorers|first %}
+                    <span class="stat-value">{{ leader.name }}</span>
+                    <p class="muted">{{ leader.goals }} gólov</p>
+                {% else %}
+                    <span class="stat-value">-</span>
+                {% endif %}
+            </article>
+        </div>
+    </section>
+
+    <div class="content-grid">
+        <section class="leader-card" aria-labelledby="leadersTitle">
+            <div class="card-head">
+                <div>
+                    <p class="eyebrow">Tabuľka lídrov</p>
+                    <h2 class="card-title" id="leadersTitle">Top hráči</h2>
+                </div>
+            </div>
+
+            {% if stats.top_scorers|length %}
+                <div class="leader-list">
+                    {% for s in stats.top_scorers|slice(0, 5) %}
+                        <article class="leader-row">
+                            <span class="player-rank">{{ loop.index }}.</span>
+                            <div>
+                                <a href="{{ 'player'|page({ id: s.id }) }}"><strong>{{ s.name }}</strong></a>
+                                <div class="player-role">Strelec</div>
+                            </div>
+                            <span class="badge team-yellow">{{ s.goals }} G</span>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="muted">Zatiaľ nie sú žiadne góly.</p>
+            {% endif %}
+        </section>
+
+        <section aria-labelledby="matchesTitle">
+            <div class="card-head">
+                <div>
+                    <p class="eyebrow">História</p>
+                    <h2 class="card-title" id="matchesTitle">Nedávne zápasy</h2>
+                </div>
+                <span class="badge team-bench">{{ stats.matches_count }} zápasov</span>
+            </div>
+
+            {% if matches|length %}
+                <div class="match-grid" style="margin-top:16px;">
+                    {% for match in matches %}
+                        {% set winnerClass = match.winner == 'red' ? 'winner-red' : (match.winner == 'yellow' ? 'winner-yellow' : 'draw') %}
+                        <a class="match-card {{ winnerClass }}" href="{{ 'match'|page({ id: match.id }) }}">
+                            <div class="match-card-head">
+                                <div>
+                                    <div class="match-meta">#{{ loop.revindex }} · {{ match.date ? (match.date|date('d.m.Y')) : 'Bez dátumu' }}</div>
+                                    <span class="match-result-label {{ match.winner == 'red' ? 'red-text' : (match.winner == 'yellow' ? 'yellow-text' : '') }}">
+                                        {% if match.winner == 'red' %}
+                                            Červení vyhrali
+                                        {% elseif match.winner == 'yellow' %}
+                                            Žltí vyhrali
+                                        {% else %}
+                                            Remíza
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <span class="material-symbols-outlined">more_vert</span>
+                            </div>
+
+                            <div class="match-score-row">
+                                <div class="team-side {{ match.winner == 'yellow' ? 'is-muted' : '' }}">
+                                    <span class="team-icon red"><span class="material-symbols-outlined">shield</span></span>
+                                    <span>ČERVENÝ</span>
+                                </div>
+                                <div class="match-score">
+                                    <span class="{{ match.winner == 'red' ? 'red-text' : '' }}">{{ match.score_red }}</span>
+                                    <span class="sep">:</span>
+                                    <span class="{{ match.winner == 'yellow' ? 'yellow-text' : '' }}">{{ match.score_yellow }}</span>
+                                </div>
+                                <div class="team-side {{ match.winner == 'red' ? 'is-muted' : '' }}">
+                                    <span class="team-icon yellow"><span class="material-symbols-outlined">shield</span></span>
+                                    <span>ŽLTÝ</span>
+                                </div>
+                            </div>
+
+                            <div class="match-card-foot">
+                                <span class="mini-chip">Červení {{ match.score_red }}</span>
+                                <span class="mini-chip">Žltí {{ match.score_yellow }}</span>
+                                <span class="mini-chip">Detaily <span class="material-symbols-outlined">chevron_right</span></span>
+                            </div>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="panel" style="margin-top:16px; padding:16px;">
+                    <p class="muted" style="margin:0;">Zatiaľ nemáš uložené žiadne zápasy.</p>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+</section>

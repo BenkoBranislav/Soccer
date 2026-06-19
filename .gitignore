@@ -1,0 +1,61 @@
+# Common
+composer.phar
+.DS_Store
+.idea
+.env
+.env.*.php
+.env.php
+auth.json
+php_errors.log
+nginx-error.log
+nginx-access.log
+nginx-ssl.access.log
+nginx-ssl.error.log
+php-errors.log
+sftp-config.json
+sftp.json
+.ftpconfig
+.vscode/
+selenium.php
+composer.lock
+package-lock.json
+/node_modules
+_ide_helper.php
+.phpunit.result.cache
+nbproject
+.phpstorm.meta.php
+
+# Project
+/bootstrap/compiled.php
+/vendor
+/vendor_drm
+/modules
+
+# Databases
+*.sqlite
+*.sqlite3
+
+# Sensitive / credentials
+*.pem
+*.key
+.htpasswd
+
+# Hosting home-directory files (not part of the project)
+.ssh/
+.bash_history
+.bashrc
+.profile
+.bash_profile
+.bash_logout
+.config/
+.local/
+.subversion/
+.cache/
+.crontabs/
+.tmp/
+.fpm/
+
+# Out-of-scope nested sites / logs (separate installs)
+/branislav-benko.com/
+/shelter/
+/útulok/

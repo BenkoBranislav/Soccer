@@ -1,0 +1,48 @@
+/* Doplnkové mikrointerakcie a utility */
+.score-layout .nav-link,
+.score-layout .primary,
+.score-layout .secondary,
+.score-layout .ghost {
+    transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+
+.score-layout .nav-link:active,
+.score-layout .primary:active,
+.score-layout .secondary:active,
+.score-layout .ghost:active {
+    transform: translateY(1px);
+}
+
+.score-layout .score-card-glow {
+    position: absolute;
+    inset: 0;
+    border-radius: 24px;
+    background: radial-gradient(circle at 30% 20%, rgba(120, 167, 255, 0.25), transparent 45%),
+        radial-gradient(circle at 80% 40%, rgba(60, 212, 160, 0.2), transparent 40%);
+    pointer-events: none;
+    opacity: 0.6;
+}
+
+.score-layout .shadow-pulse {
+    animation: pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(120, 167, 255, 0.35);
+    }
+    50% {
+        box-shadow: 0 0 0 12px rgba(120, 167, 255, 0);
+    }
+}
+
+.score-layout .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+}

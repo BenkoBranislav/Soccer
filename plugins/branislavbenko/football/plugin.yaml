@@ -1,0 +1,5 @@
+plugin:
+    name: Football
+    description: Evidencia hráčov, zápasov a štatistík.
+    author: BranislavBenko
+    icon: icon-soccer-ball-o

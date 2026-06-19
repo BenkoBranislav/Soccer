@@ -1,0 +1,490 @@
+url = "/zapas/:id?"
+layout = "default"
+title = "Zápas"
+
+[matchEntry]
+idParam = "id"
+==
+<section class="lineup-shell" aria-label="Rozostavenie tímov">
+    <div class="pitch-card">
+        <div class="card-head">
+            <div>
+                <p class="eyebrow">{{ isAdmin ? 'Zápis zápasu' : 'Prehľad zápasu' }}</p>
+                <p class="card-title">
+                    {% if match %}
+                        Detail zápasu #{{ match.id }}
+                    {% elseif isAdmin %}
+                        Nový zápas
+                    {% else %}
+                        Preview zápasu
+                    {% endif %}
+                </p>
+                <p class="muted">
+                    {{ match ? (match.date|date('d.m.Y')) : ('now'|date('d.m.Y')) }} · Červení vs. Žltí
+                </p>
+            </div>
+
+            <div class="score-inline">
+                <label class="sr-only" for="score-red">Červený</label>
+                <input id="score-red" class="score-chip" type="number" inputmode="numeric"
+                       value="{{ match ? match.score_red : 0 }}" min="0" readonly>
+                <span class="score-sep">:</span>
+               
+                <input id="score-yellow" class="score-chip" type="number" inputmode="numeric"
+                       value="{{ match ? match.score_yellow : 0 }}" min="0" readonly>
+                 <label class="sr-only" for="score-yellow">Žltý</label>
+            </div>
+        </div>
+
+        <div class="pitch-legend">
+            <span class="dot red"></span> Červený tím
+            <span class="dot yellow"></span> Žltý tím
+            {% if not isAdmin %}
+                <span class="badge team-bench" style="margin-left:auto;">Prehľad</span>
+            {% endif %}
+        </div>
+
+        <div class="pitch" aria-label="Futbalové ihrisko">
+            <div class="half red-zone dropzone" data-team="red" aria-label="Červený tím" id="redZone">
+                <div class="zone-title">Červení</div>
+                <div class="zone-players" data-team-list="red"></div>
+            </div>
+
+            <div class="half yellow-zone dropzone" data-team="yellow" aria-label="Žltý tím" id="yellowZone">
+                <div class="zone-title">Žltí</div>
+                <div class="zone-players" data-team-list="yellow"></div>
+            </div>
+        </div>
+    </div>
+
+    {% if isAdmin %}
+        <div class="match-actions">
+            <label class="sr-only" for="matchDate">Dátum zápasu</label>
+            <input type="date" name="date" id="matchDate"
+                   value="{{ match ? match.date|date('Y-m-d') : ('now'|date('Y-m-d')) }}">
+            <button class="primary" id="saveMatch">Uložiť zápas</button>
+        </div>
+    {% endif %}
+
+    <div class="players-card">
+        <div class="card-head">
+            <div>
+                <p class="eyebrow">Hráči</p>
+                <p class="card-title">Absencie</p>
+                <p class="muted">
+                    {% if isAdmin %}
+                        Kliknutím alebo presunutím priraď hráča do tímu.
+                    {% else %}
+                        Náhľad zostáv, gólov a absencií bez možnosti úprav.
+                    {% endif %}
+                </p>
+            </div>
+
+            {% if isAdmin %}
+                <div class="player-add-actions">
+                    <button class="primary" type="button" id="openPlayerModal">
+                        <span class="material-symbols-outlined">person_add</span>
+                        <span>Pridať hráča</span>
+                    </button>
+                </div>
+
+                <!-- Modal -->
+                <div class="modal" id="playerModal" aria-hidden="true">
+                    <div class="modal-backdrop" data-modal-close></div>
+
+                    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="playerModalTitle">
+                        <div class="modal-head">
+                            <div>
+                                <p class="eyebrow">Hráči</p>
+                                <p class="card-title" id="playerModalTitle">Pridať hráča</p>
+                            </div>
+                            <button class="modal-x" type="button" data-modal-close aria-label="Zavrieť">x</button>
+                        </div>
+
+                        <form class="modal-body" id="playerAddModalForm">
+                            <div class="input-group">
+                                <label for="modalPlayerName">Meno hráča</label>
+                                <input id="modalPlayerName" name="full_name" type="text" placeholder="Meno hráča" required>
+                            </div>
+
+                            <div class="modal-actions">
+                                <button class="secondary" type="button" data-modal-close>Zrušiť</button>
+                                <button class="primary" type="submit" id="submitPlayerModal">Uložiť</button>
+                            </div>
+
+                            <p class="muted" id="playerModalMsg" style="margin:0; display:none;"></p>
+                        </form>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="bench-zone dropzone" data-team="bench" aria-label="Absencie" id="benchZone">
+            <div class="player-tiles" id="playerPool" data-team-list="bench" aria-label="Absentujúci hráči"></div>
+        </div>
+    </div>
+</section>
+
+{% put scripts %}
+<script>
+  window.matchId = {{ match ? match.id : 'null' }};
+  window.canEditMatch = {{ isAdmin ? 'true' : 'false' }};
+  window.initialPlayers = {{ playersJson|raw }};
+</script>
+
+<script>
+(function lineupManager() {
+  const CAN_EDIT_MATCH = !!window.canEditMatch;
+
+  const teamContainers = {
+    red: document.querySelector('[data-team-list="red"]'),
+    yellow: document.querySelector('[data-team-list="yellow"]'),
+    bench: document.querySelector('[data-team-list="bench"]')
+  };
+
+  const dropzones = document.querySelectorAll('.dropzone');
+
+  const playerModal = document.getElementById('playerModal');
+  const openPlayerModalBtn = document.getElementById('openPlayerModal');
+  const playerAddModalForm = document.getElementById('playerAddModalForm');
+  const submitPlayerModalBtn = document.getElementById('submitPlayerModal');
+  const playerModalMsg = document.getElementById('playerModalMsg');
+
+  const scoreInputs = {
+    red: document.getElementById('score-red'),
+    yellow: document.getElementById('score-yellow')
+  };
+
+  const saveBtn = document.getElementById('saveMatch');
+  const matchDateInput = document.getElementById('matchDate');
+
+  if (!teamContainers.red || !teamContainers.yellow || !teamContainers.bench) return;
+
+  const state = {
+    players: (window.initialPlayers || []).map((p) => ({
+      ...p,
+      id: String(p.id),
+      team: p.team || 'bench',
+      goals: Number(p.goals || 0),
+      rating: Number(p.rating || 0),
+      ratingClass: p.rating_class || '',
+      starter: !!p.starter
+    })),
+    score: { red: 0, yellow: 0 },
+  };
+
+  recomputeScoreFromGoals();
+
+  function render() {
+    ['red', 'yellow', 'bench'].forEach((team) => renderTeam(teamContainers[team], team));
+    renderScore();
+    forceGridLayoutFix();
+  }
+
+  function renderTeam(container, team) {
+    container.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    const players = state.players.filter((p) => p.team === team);
+
+    if (!players.length && team === 'bench' && !state.players.length) {
+      const empty = document.createElement('div');
+      empty.className = 'player-tile player-tile-empty';
+      empty.innerHTML = CAN_EDIT_MATCH
+        ? '<div class="player-name">Žiadni hráči</div><div class="player-role">Pridaj prvého hráča cez tlačidlo hore.</div>'
+        : '<div class="player-name">Žiadni hráči</div><div class="player-role">Zatiaľ nie je koho zobraziť.</div>';
+      frag.appendChild(empty);
+    }
+    else {
+      players.forEach((player) => frag.appendChild(buildPlayerCard(player)));
+    }
+
+    container.appendChild(frag);
+  }
+
+  function buildPlayerCard(player) {
+    const card = document.createElement('article');
+    card.className = 'player-tile';
+    card.dataset.playerId = String(player.id);
+    card.dataset.team = player.team;
+
+    card.setAttribute('draggable', CAN_EDIT_MATCH ? 'true' : 'false');
+    if (!CAN_EDIT_MATCH) card.style.cursor = 'default';
+    card.innerHTML = `
+      <div class="tile-top">
+        <div>
+          <div class="player-name">${escapeHtml(player.name)}</div>
+          <div class="player-role">${escapeHtml(player.role || 'Hráč')}</div>
+        </div>
+        <span class="badge ${badgeForTeam(player.team)}">${labelForTeam(player.team)}</span>
+      </div>
+
+      <div class="tile-stats">
+        <span class="mini-chip">Góly: ${player.goals}</span>
+        ${player.team !== 'bench' ? `<span class="rating-badge ${player.ratingClass || ratingClassFor(player.rating)}">${formatRating(player.rating)}</span>` : ''}
+        ${CAN_EDIT_MATCH ? `
+          <span class="stat-actions">
+            <button type="button" data-action="goalPlus">+G</button>
+            <button type="button" data-action="goalMinus">-G</button>
+          </span>
+        ` : ''}
+      </div>
+    `;
+
+    if (!CAN_EDIT_MATCH) return card;
+
+    card.addEventListener('dragstart', (e) => {
+      e.dataTransfer.setData('text/plain', String(player.id));
+      card.classList.add('shadow-pulse');
+    });
+    card.addEventListener('dragend', () => card.classList.remove('shadow-pulse'));
+    card.addEventListener('click', () => cycleTeam(String(player.id)));
+
+    card.querySelectorAll('button[data-action]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const a = btn.dataset.action;
+        if (a === 'goalPlus') addStat(player.id, 'goals', +1);
+        if (a === 'goalMinus') addStat(player.id, 'goals', -1);
+      });
+    });
+
+    return card;
+  }
+
+  if (CAN_EDIT_MATCH) {
+    if (openPlayerModalBtn) openPlayerModalBtn.addEventListener('click', openModal);
+
+    if (playerModal) {
+      playerModal.addEventListener('click', (e) => {
+        if (e.target.closest('[data-modal-close]')) closeModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && playerModal.getAttribute('aria-hidden') === 'false') closeModal();
+      });
+    }
+
+    if (playerAddModalForm) {
+      playerAddModalForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fullName = (playerAddModalForm.full_name?.value || '').trim();
+        if (!fullName) return;
+
+        submitPlayerModalBtn && (submitPlayerModalBtn.disabled = true);
+
+        if (typeof oc === 'undefined' || !oc.ajax) {
+          submitPlayerModalBtn && (submitPlayerModalBtn.disabled = false);
+          return showModalMsg('October AJAX framework nie je načítaný.');
+        }
+
+        oc.ajax('matchEntry::onAddPlayer', {
+          data: { full_name: fullName, admin: '1' },
+          complete: () => { submitPlayerModalBtn && (submitPlayerModalBtn.disabled = false); },
+          success: (res) => {
+            if (!res?.player) return showModalMsg('Nepodarilo sa uložiť hráča.');
+
+            state.players.push({
+              id: String(res.player.id),
+              name: res.player.name,
+              team: 'bench',
+              goals: 0,
+              starter: false
+            });
+
+            render();
+            closeModal();
+          },
+          error: (xhr) => showModalMsg(xhr?.responseJSON?.message || 'Chyba pri ukladaní hráča.')
+        });
+      });
+    }
+
+    dropzones.forEach((zone) => {
+      zone.addEventListener('dragover', (e) => e.preventDefault());
+      zone.addEventListener('dragenter', (e) => { e.preventDefault(); zone.classList.add('is-over'); });
+      zone.addEventListener('dragleave', () => zone.classList.remove('is-over'));
+      zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const id = e.dataTransfer.getData('text/plain');
+        setTeam(id, zone.dataset.team || 'bench');
+        zone.classList.remove('is-over');
+      });
+    });
+
+    if (saveBtn) {
+      saveBtn.addEventListener('click', () => {
+        const payload = buildPayload();
+        saveBtn.disabled = true;
+
+        if (typeof oc === 'undefined' || !oc.ajax) {
+          saveBtn.disabled = false;
+          alert('October AJAX framework nie je načítaný.');
+          return;
+        }
+
+        oc.ajax('matchEntry::onSaveMatch', {
+          data: payload,
+          complete: () => { saveBtn.disabled = false; },
+          success: (res) => {
+            alert('Zápas uložený');
+            if (res?.match_id) window.matchId = res.match_id;
+          },
+          error: () => alert('Chyba pri ukladaní')
+        });
+      });
+    }
+  }
+
+  function labelForTeam(team) {
+    if (team === 'red') return 'Červení';
+    if (team === 'yellow') return 'Žltí';
+    return 'Absencia';
+  }
+  function badgeForTeam(team) {
+    if (team === 'red') return 'team-red';
+    if (team === 'yellow') return 'team-yellow';
+    return 'team-bench';
+  }
+  function findPlayer(id) {
+    return state.players.find(p => String(p.id) === String(id));
+  }
+  function cycleTeam(id) {
+    const order = ['bench', 'red', 'yellow'];
+    const p = findPlayer(id); if (!p) return;
+    p.team = order[(order.indexOf(p.team) + 1) % order.length];
+    recomputeScoreFromGoals();
+    recomputeRatings();
+    render();
+  }
+  function setTeam(id, team) {
+    const p = findPlayer(id); if (!p) return;
+    p.team = team;
+    recomputeScoreFromGoals();
+    recomputeRatings();
+    render();
+  }
+  function addStat(id, field, delta) {
+    const p = findPlayer(id); if (!p) return;
+    p[field] = Math.max(0, Number(p[field] || 0) + Number(delta || 0));
+    recomputeScoreFromGoals();
+    recomputeRatings();
+    render();
+  }
+  function recomputeScoreFromGoals() {
+    state.score.red = sumForTeam('red', 'goals');
+    state.score.yellow = sumForTeam('yellow', 'goals');
+  }
+  function recomputeRatings() {
+    state.players.forEach((player) => {
+      player.rating = calculateRating(player);
+      player.ratingClass = ratingClassFor(player.rating);
+    });
+  }
+  function sumForTeam(team, field) {
+    return state.players.filter(p => p.team === team).reduce((s, p) => s + Number(p[field] || 0), 0);
+  }
+  function renderScore() {
+    if (scoreInputs.red) scoreInputs.red.value = state.score.red;
+    if (scoreInputs.yellow) scoreInputs.yellow.value = state.score.yellow;
+  }
+  function calculateRating(player) {
+    if (!['red', 'yellow'].includes(player.team)) return 0;
+
+    const teamGoals = player.team === 'red' ? state.score.red : state.score.yellow;
+    const opponentGoals = player.team === 'red' ? state.score.yellow : state.score.red;
+    const playerGoals = Number(player.goals || 0);
+
+    let resultBonus = -0.8;
+    if (teamGoals > opponentGoals) resultBonus = 1.0;
+    else if (teamGoals === opponentGoals) resultBonus = 0.3;
+
+    const goalShareBonus = teamGoals > 0 ? Math.min((playerGoals / teamGoals) * 2.0, 2.0) : 0;
+    const goalCountBonus = Math.min(playerGoals * 0.35, 1.4);
+    const teamAttackBonus = Math.min(teamGoals * 0.08, 0.6);
+    const lossMargin = Math.max(opponentGoals - teamGoals, 0);
+    const blowoutPenalty = lossMargin >= 7 ? 1.0 : (lossMargin >= 4 ? 0.5 : 0);
+    const teamPlayers = countForTeam(player.team);
+    const opponentPlayers = countForTeam(player.team === 'red' ? 'yellow' : 'red');
+    const playerCountModifier = teamPlayers > 0 && opponentPlayers > 0
+      ? Math.max(-1.2, Math.min(1.2, (opponentPlayers - teamPlayers) * 0.4))
+      : 0;
+    const rating = 6.0 + resultBonus + goalShareBonus + goalCountBonus + teamAttackBonus + playerCountModifier - blowoutPenalty;
+
+    return Math.round(Math.max(1, Math.min(10, rating)) * 10) / 10;
+  }
+  function countForTeam(team) {
+    return state.players.filter(p => p.team === team).length;
+  }
+  function ratingClassFor(rating) {
+    const value = Number(rating || 0);
+    if (value >= 9.5) return 'rating-elite';
+    if (value >= 9.0) return 'rating-great';
+    if (value >= 8.0) return 'rating-good';
+    if (value >= 7.0) return 'rating-ok';
+    if (value >= 6.0) return 'rating-warn';
+    if (value >= 5.0) return 'rating-poor';
+    if (value >= 4.0) return 'rating-bad';
+    return 'rating-awful';
+  }
+  function formatRating(rating) {
+    return Number(rating || 0).toFixed(1);
+  }
+
+  function buildPayload() {
+    return {
+      match_id: window.matchId || null,
+      admin: CAN_EDIT_MATCH ? '1' : '0',
+      date: matchDateInput ? matchDateInput.value : null,
+      score_red: state.score.red,
+      score_yellow: state.score.yellow,
+      players: state.players.map(p => ({
+        id: String(p.id),
+        team: p.team,
+        goals: Number(p.goals || 0),
+        assists: 0,
+        starter: !!p.starter
+      }))
+    };
+  }
+
+  function openModal() {
+    if (!playerModal) return;
+    playerModal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open');
+    setTimeout(() => document.getElementById('modalPlayerName')?.focus(), 0);
+  }
+  function closeModal() {
+    if (!playerModal) return;
+    playerModal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('modal-open');
+    playerAddModalForm?.reset();
+    if (playerModalMsg) { playerModalMsg.style.display = 'none'; playerModalMsg.textContent = ''; }
+  }
+  function showModalMsg(text) {
+    if (!playerModalMsg) return;
+    playerModalMsg.style.display = 'block';
+    playerModalMsg.textContent = text;
+  }
+
+  function forceGridLayoutFix() {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        [teamContainers.red, teamContainers.yellow, teamContainers.bench].forEach(el => el && void el.offsetWidth);
+        window.dispatchEvent(new Event('resize'));
+      });
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;');
+  }
+
+  render();
+  window.addEventListener('load', () => render(), { once: true });
+})();
+</script>
+{% endput %}

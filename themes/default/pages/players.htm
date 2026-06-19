@@ -1,0 +1,254 @@
+url = "/hraci"
+layout = "default"
+title = "Hráči"
+
+[playersStats]
+==
+<section class="players-page" aria-label="Hráči a štatistiky">
+  <div class="players-hero hero-panel">
+    <div>
+      <p class="eyebrow">Hráči</p>
+      <h1>Štatistiky hráčov</h1>
+      <p>Góly, odohrané zápasy a tímová bilancia z uložených zápasov.</p>
+    </div>
+
+    <div class="players-actions">
+      <input class="search-box" id="playersSearch" type="text" placeholder="Hľadať hráča..." autocomplete="off">
+      {% if isAdmin %}
+        <button class="primary" type="button" id="openPlayerModal">
+          <span class="material-symbols-outlined">person_add</span>
+          <span>Pridať hráča</span>
+        </button>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if rows|length %}
+    <div class="players-cards">
+      {% for r in rows|slice(0, 5) %}
+        <article class="player-stat-card {{ loop.first ? 'featured' : '' }}">
+          <div class="tile-top">
+            <div>
+              <span class="badge {{ loop.first ? 'team-yellow' : 'team-bench' }}">#{{ loop.index }}</span>
+              <h2 class="card-title" style="margin-top:10px;">
+                <a href="{{ 'player'|page({ id: r.id }) }}">{{ r.name }}</a>
+              </h2>
+              <p class="muted">Góly: {{ r.goals }}</p>
+            </div>
+            {% if loop.first %}
+              <span class="material-symbols-outlined accent-text" style="font-size:42px; font-variation-settings:'FILL' 1;">star</span>
+            {% endif %}
+          </div>
+
+          <div class="player-card-grid">
+            <div class="compact-stat">
+              <p class="stat-label">Góly</p>
+              <p class="value">{{ r.goals }}</p>
+            </div>
+            <div class="compact-stat">
+              <p class="stat-label">Zápasy</p>
+              <p class="value">{{ r.matches }}</p>
+            </div>
+            <div class="compact-stat">
+              <p class="stat-label">Diff</p>
+              <p class="value">{{ r.team_goal_diff }}</p>
+            </div>
+            <div class="compact-stat">
+              <p class="stat-label">Hodnotenie</p>
+              <p class="value rating-text {{ r.rating_class }}">{{ r.rating_avg ? (r.rating_avg|number_format(1, '.', '')) : '-' }}</p>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    <div class="table-panel">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow">Rebríček</p>
+          <h2 class="card-title">Všetci hráči</h2>
+        </div>
+        <div class="filter-row">
+          <span class="mini-chip">Z = zápasy</span>
+          <span class="mini-chip">B = góly</span>
+          <span class="mini-chip">Abs = absencie</span>
+        </div>
+      </div>
+
+      <div class="table-wrap" id="playersTableWrap" style="margin-top:16px;">
+        <table class="data-table" aria-label="Tabuľka štatistík hráčov">
+          <thead>
+            <tr>
+              <th>Hráč</th>
+              <th>Z</th>
+              <th>G</th>
+              <th>B</th>
+              <th>Č (Z)</th>
+              <th>Ž (Z)</th>
+              <th>Abs</th>
+              <th>Výhry Č</th>
+              <th>Výhry Ž</th>
+              <th>Remízy</th>
+              <th>Za</th>
+              <th>Proti</th>
+              <th>Diff</th>
+              <th>Hodnotenie</th>
+            </tr>
+          </thead>
+          <tbody id="playersTableBody">
+            {% for r in rows %}
+              <tr class="player-row" data-name="{{ r.name|lower }}">
+                <td><a href="{{ 'player'|page({ id: r.id }) }}"><strong>{{ r.name }}</strong></a></td>
+                <td>{{ r.matches }}</td>
+                <td>{{ r.goals }}</td>
+                <td>{{ r.points }}</td>
+                <td>{{ r.by_team.red }}</td>
+                <td>{{ r.by_team.yellow }}</td>
+                <td>{{ r.by_team.absence }}</td>
+                <td>{{ r.wins.red }}</td>
+                <td>{{ r.wins.yellow }}</td>
+                <td>{{ r.wins.draw }}</td>
+                <td>{{ r.team_goals_for }}</td>
+                <td>{{ r.team_goals_against }}</td>
+                <td>{{ r.team_goal_diff }}</td>
+                <td>
+                  {% if r.rating_avg %}
+                    <span class="rating-badge {{ r.rating_class }}">{{ r.rating_avg|number_format(1, '.', '') }}</span>
+                  {% else %}
+                    -
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% else %}
+    <div class="panel" style="padding:16px;">
+      <p class="muted" style="margin:0;">Zatiaľ nemáš žiadnych hráčov.</p>
+    </div>
+  {% endif %}
+
+  {% if isAdmin %}
+  <div class="modal" id="playerModal" aria-hidden="true">
+    <div class="modal-backdrop" data-modal-close></div>
+
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="playerModalTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">Hráči</p>
+          <p class="card-title" id="playerModalTitle">Pridať hráča</p>
+        </div>
+        <button class="modal-x" type="button" data-modal-close aria-label="Zavrieť">x</button>
+      </div>
+
+      <form class="modal-body" id="playerAddModalForm">
+        <div class="input-group">
+          <label for="modalPlayerName">Meno hráča</label>
+          <input id="modalPlayerName" name="full_name" type="text" placeholder="Meno hráča" required>
+        </div>
+
+        <div class="modal-actions">
+          <button class="secondary" type="button" data-modal-close>Zrušiť</button>
+          <button class="primary" type="submit" id="submitPlayerModal">Uložiť</button>
+        </div>
+
+        <p class="muted" id="playerModalMsg" style="margin:0; display:none;"></p>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</section>
+
+{% put scripts %}
+<script>
+  window.isAdmin = {{ isAdmin ? 'true' : 'false' }};
+</script>
+
+<script>
+(function playersPage(){
+  const READONLY = !window.isAdmin;
+
+  const search = document.getElementById('playersSearch');
+  const tableBody = document.getElementById('playersTableBody');
+  if (search && tableBody) {
+    search.addEventListener('input', () => {
+      const q = (search.value || '').trim().toLowerCase();
+      tableBody.querySelectorAll('.player-row').forEach(row => {
+        const name = row.dataset.name || '';
+        row.style.display = !q || name.includes(q) ? '' : 'none';
+      });
+    });
+  }
+
+  if (READONLY) return;
+
+  const modal = document.getElementById('playerModal');
+  const openBtn = document.getElementById('openPlayerModal');
+  const form = document.getElementById('playerAddModalForm');
+  const submitBtn = document.getElementById('submitPlayerModal');
+  const msg = document.getElementById('playerModalMsg');
+
+  function openModal(){
+    if (!modal) return;
+    modal.setAttribute('aria-hidden','false');
+    document.body.classList.add('modal-open');
+    setTimeout(() => document.getElementById('modalPlayerName')?.focus(), 0);
+  }
+
+  function closeModal(){
+    if (!modal) return;
+    modal.setAttribute('aria-hidden','true');
+    document.body.classList.remove('modal-open');
+    form?.reset();
+    if (msg){ msg.style.display='none'; msg.textContent=''; }
+  }
+
+  function showMsg(t){
+    if (!msg) return;
+    msg.style.display='block';
+    msg.textContent = t;
+  }
+
+  openBtn?.addEventListener('click', openModal);
+
+  modal?.addEventListener('click', (e) => {
+    if (e.target.closest('[data-modal-close]')) closeModal();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal?.getAttribute('aria-hidden') === 'false') closeModal();
+  });
+
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+
+    const fullName = (form.full_name?.value || '').trim();
+    if (!fullName) return;
+
+    if (typeof oc === 'undefined' || !oc.ajax) {
+      showMsg('October AJAX framework nie je načítaný.');
+      return;
+    }
+
+    submitBtn && (submitBtn.disabled = true);
+
+    oc.ajax('playersStats::onAddPlayer', {
+      data: { full_name: fullName, admin: '1' },
+      complete: () => { submitBtn && (submitBtn.disabled = false); },
+      success: function(res){
+        if (!res || res.status !== 'ok') {
+          showMsg(res?.message || 'Nepodarilo sa pridať hráča.');
+          return;
+        }
+        window.location.reload();
+      },
+      error: function(xhr){
+        showMsg(xhr?.responseJSON?.message || 'Chyba pri ukladaní hráča.');
+      }
+    });
+  });
+})();
+</script>
+{% endput %}

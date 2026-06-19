@@ -1,0 +1,169 @@
+==
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ this.page.title ?: 'Zápis výsledkov' }}</title>
+    <link rel="stylesheet" href="{{ 'assets/style.css'|theme }}?v=5">
+    <link rel="stylesheet" href="{{ 'assets/script.css'|theme }}?v=2">
+    <script src="{{ 'assets/script.js'|theme }}" defer></script>
+    {% framework extras %}
+    {% styles %}
+</head>
+<body class="score-layout">
+    {% component 'matchEntry' %}
+
+    <header class="score-header">
+        <div class="brand">
+            <span class="brand-mark">⚽</span>
+            <div class="brand-copy">
+                <p class="eyebrow">zápisník</p>
+                <p class="brand-title">Futbal</p>
+            </div>
+        </div>
+        <nav class="score-nav" aria-label="Hlavná navigácia">
+            <button class="nav-link" type="button">Nový zápis</button>
+            <button class="nav-link" type="button">Prehľad zápasov</button>
+            <button class="nav-link" type="button">Tímy</button>
+        </nav>
+        <button class="nav-trigger" type="button" aria-label="Otvor menu">
+            <span></span><span></span><span></span>
+        </button>
+    </header>
+
+    <main class="score-shell">
+        <section class="score-hero">
+            <div class="hero-copy">
+                <p class="eyebrow">Rýchly zápis</p>
+                <h1>Výsledky na pár ťuknutí</h1>
+                <p class="lede">
+                    Všetko prispôsobené na mobil — jednoduchý formulár, veľké prvky a jasná hierarchia,
+                    aby si výsledky nahodil aj priamo na ihrisku.
+                </p>
+                <div class="hero-actions">
+                    <button class="primary">Začni zapisovať</button>
+                    <button class="ghost">Zobraziť posledný zápas</button>
+                </div>
+            </div>
+            <div class="hero-card" aria-label="Ukážka zápisového formulára">
+                <div class="card-head">
+                    <div>
+                        <p class="eyebrow">Zápas</p>
+                        <p class="card-title">FC Modrí vs. TJ Bieli</p>
+                    </div>
+                    <span class="badge success">Live</span>
+                </div>
+                <div class="card-body">
+                    <div class="score-row">
+                        <div class="team">
+                            <p class="label">Domáci</p>
+                            <p class="value">FC Modrí</p>
+                        </div>
+                        <div class="score">2 : 1</div>
+                        <div class="team">
+                            <p class="label">Hostia</p>
+                            <p class="value">TJ Bieli</p>
+                        </div>
+                    </div>
+                    <div class="inputs-grid">
+                        <div class="input-group">
+                            <label>Minúta</label>
+                            <input type="number" inputmode="numeric" placeholder="75">
+                        </div>
+                        <div class="input-group">
+                            <label>Strelec</label>
+                            <input type="text" placeholder="Meno hráča">
+                        </div>
+                        <div class="input-group">
+                            <label>Tím</label>
+                            <select>
+                                <option>FC Modrí</option>
+                                <option>TJ Bieli</option>
+                            </select>
+                        </div>
+                        <div class="input-group full">
+                            <label>Poznámka</label>
+                            <textarea rows="2" placeholder="Doplň udalosť..."></textarea>
+                        </div>
+                    </div>
+                    <div class="card-actions">
+                        <button class="primary full">Uložiť udalosť</button>
+                        <button class="secondary">Uložiť neskôr</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="lineup-shell" aria-label="Rozostavenie tímov">
+            <div class="pitch-card">
+                <div class="card-head">
+                    <div>
+                        <p class="eyebrow">Utorok · Červený vs. Žltý</p>
+                        <p class="card-title">Rozostav hráčov</p>
+                    </div>
+                    <div class="score-inline">
+                        <label class="sr-only" for="score-red">Skóre červený</label>
+                        <input id="score-red" class="score-chip" type="number" inputmode="numeric" value="0" min="0">
+                        <span class="score-sep">:</span>
+                        <label class="sr-only" for="score-yellow">Skóre žltý</label>
+                        <input id="score-yellow" class="score-chip" type="number" inputmode="numeric" value="0" min="0">
+                    </div>
+                </div>
+                <div class="pitch-legend">
+                    <span class="dot red"></span> Červený tím
+                    <span class="dot yellow"></span> Žltý tím
+                    <span class="dot bench"></span> Lavička
+                </div>
+                <div class="pitch" aria-label="Futbalové ihrisko">
+                    <div class="half red-zone dropzone" data-team="red" aria-label="Červený tím" id="redZone">
+                        <div class="zone-title">Červení</div>
+                        <div class="zone-players" data-team-list="red"></div>
+                    </div>
+                    <div class="half yellow-zone dropzone" data-team="yellow" aria-label="Žltý tím" id="yellowZone">
+                        <div class="zone-title">Žltí</div>
+                        <div class="zone-players" data-team-list="yellow"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="match-actions">
+                <label class="sr-only" for="matchDate">Dátum zápasu</label>
+                <input type="date" id="matchDate" value="{{ 'now'|date('Y-m-d') }}">
+                <button class="primary" id="saveMatch">Uložiť zápas</button>
+            </div>
+
+            <div class="players-card">
+                <div class="card-head">
+                    <div>
+                        <p class="eyebrow">Hráči</p>
+                        <p class="card-title">Lavička a rozdelenie</p>
+                    </div>
+                    <form class="player-add" id="playerAddForm">
+                        <label class="sr-only" for="playerName">Meno hráča</label>
+                        <input id="playerName" name="name" type="text" placeholder="Meno hráča" required>
+                        <label class="sr-only" for="playerRole">Pozícia</label>
+                        <input id="playerRole" name="role" type="text" placeholder="Pozícia (napr. Útočník)">
+                        <button class="primary" type="submit">Pridať</button>
+                    </form>
+                </div>
+                <div class="player-tiles" id="playerPool" aria-label="Lavička hráčov"></div>
+            </div>
+        </section>
+
+        <section class="score-page">
+            {% page %}
+        </section>
+    </main>
+
+    <footer class="score-footer">
+        <p>Vyvinuté pre rýchly zápis výsledkov. Údaje ostávajú len u teba.</p>
+    </footer>
+
+    <script>
+        window.initialPlayers = {{ playersJson|raw }};
+    </script>
+    {% scripts %}
+    {% framework extras %}
+</body>
+</html>

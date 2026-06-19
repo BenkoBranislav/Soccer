@@ -1,0 +1,51 @@
+==
+<!DOCTYPE html>
+<html class="dark" lang="sk">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ this.page.title ?: 'Futbal' }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ 'assets/css/app.css?v=13'|theme }}">
+    {% styles %}
+</head>
+<body class="score-layout page-{{ this.page.id }}">
+    <header class="app-topbar" id="appHeader">
+        <a class="brand" href="{{ 'matches'|page }}" aria-label="Futbal domov">
+            <span class="brand-mark" aria-hidden="true">
+                <span class="material-symbols-outlined">sports_soccer</span>
+            </span>
+            <span class="brand-copy">
+                <span class="brand-title">Futbal</span>
+                <span class="brand-meta">Utorok 19:30</span>
+            </span>
+        </a>
+
+        <nav class="desktop-nav" aria-label="Hlavná navigácia">
+            <a class="nav-link {{ (this.page.id == 'matches' or this.page.id == 'mainpage') ? 'is-active' : '' }}" href="{{ 'matches'|page }}">Zápasy</a>
+            <a class="nav-link {{ (this.page.id == 'players' or this.page.id == 'player') ? 'is-active' : '' }}" href="{{ 'players'|page }}">Štatistiky</a>
+        </nav>
+    </header>
+
+    <main class="app-main">
+        {% page %}
+    </main>
+
+    <nav class="mobile-nav" aria-label="Mobilná navigácia">
+        <a class="mobile-nav-link {{ (this.page.id == 'matches' or this.page.id == 'mainpage') ? 'is-active' : '' }}" href="{{ 'matches'|page }}">
+            <span class="material-symbols-outlined">sports_soccer</span>
+            <span>Zápasy</span>
+        </a>
+        <a class="mobile-nav-link {{ (this.page.id == 'players' or this.page.id == 'player') ? 'is-active' : '' }}" href="{{ 'players'|page }}">
+            <span class="material-symbols-outlined">leaderboard</span>
+            <span>Štatistiky</span>
+        </a>
+    </nav>
+
+    <script src="{{ 'assets/script.js?v=5'|theme }}" defer></script>
+    {% scripts %}
+    {% framework extras %}
+</body>
+</html>

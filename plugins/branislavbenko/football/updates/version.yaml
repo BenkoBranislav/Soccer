@@ -1,0 +1,20 @@
+v1.0.1:
+    - create_players_table.php
+v1.0.2:
+    - create_matches_table.php
+v1.0.3:
+    - create_match_players_table.php
+v1.0.4:
+    - create_player_stats_table.php
+v1.0.5:
+    - 'Updated table branislavbenko_football_matches'
+    - builder_table_update_branislavbenko_football_matches.php
+v1.0.6:
+    - 'Updated table branislavbenko_football_matches'
+    - builder_table_update_branislavbenko_football_matches_2.php
+v1.0.7:
+    - 'Updated table branislavbenko_football_players'
+    - builder_table_update_branislavbenko_football_players_2.php
+v1.0.8:
+    - 'Updated table branislavbenko_football_players'
+    - builder_table_update_branislavbenko_football_players_3.php

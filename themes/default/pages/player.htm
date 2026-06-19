@@ -1,0 +1,231 @@
+url = "/hrac/:id"
+layout = "default"
+title = "Profil hráča"
+
+[playerDetail]
+idParam = "id"
+==
+{% if player %}
+<section class="player-detail-page" aria-label="Profil hráča">
+    <div class="profile-hero">
+        <div>
+            <p class="eyebrow">Profil hráča</p>
+            <h1>{{ player.full_name }}</h1>
+            <div class="profile-badges">
+                {% if playerRank == 1 %}
+                    <span class="badge team-yellow"><span class="material-symbols-outlined">workspace_premium</span> Najlepší strelec</span>
+                {% elseif playerRank and playerRank <= 3 %}
+                    <span class="badge team-yellow"><span class="material-symbols-outlined">stars</span> TOP 3 hráč</span>
+                {% elseif playerRank and playerRank <= 5 %}
+                    <span class="badge team-bench"><span class="material-symbols-outlined">bolt</span> TOP 5 hráč</span>
+                {% endif %}
+                <span class="badge team-bench">Poradie #{{ playerRank ?: '-' }}</span>
+            </div>
+        </div>
+
+        <div class="profile-hero-metrics">
+            <div class="profile-main-stat profile-main-stat-rating">
+                <p class="stat-label">Góly</p>
+                <span class="profile-goals-value">{{ playerStats.goals }}</span>
+            </div>
+            <div class="profile-main-stat profile-main-stat-goals">
+                <p class="stat-label">Hodnotenie</p>
+                {% if playerAverageRating %}
+                    <span class="profile-rating-value rating-text {{ playerAverageRating.class }}">{{ playerAverageRating.value|number_format(1, '.', '') }}</span>
+                {% else %}
+                    <span class="profile-rating-empty">-</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <section aria-labelledby="seasonStatsTitle">
+        <h2 class="section-title" id="seasonStatsTitle">Štatistiky sezóny</h2>
+        <div class="profile-stats-grid">
+            <article class="stat-card yellow">
+                <p class="stat-label">Góly</p>
+                <span class="stat-value">{{ playerStats.goals }}</span>
+            </article>
+            <article class="stat-card">
+                <p class="stat-label">Zápasy</p>
+                <span class="stat-value">{{ playerStats.matches }}</span>
+            </article>
+            <article class="stat-card">
+                <p class="stat-label">Góly / zápas</p>
+                <span class="stat-value">{{ playerStats.goals_per_match }}</span>
+            </article>
+            <article class="stat-card">
+                <p class="stat-label">Priemerné hodnotenie</p>
+                {% if playerAverageRating %}
+                    <span class="stat-value rating-text {{ playerAverageRating.class }}">{{ playerAverageRating.value|number_format(1, '.', '') }}</span>
+                {% else %}
+                    <span class="stat-value">-</span>
+                {% endif %}
+            </article>
+            <article class="stat-card red">
+                <p class="stat-label">Výhry</p>
+                <span class="stat-value">{{ playerStats.wins }}</span>
+            </article>
+            <article class="stat-card">
+                <p class="stat-label">Prehry</p>
+                <span class="stat-value">{{ playerStats.losses }}</span>
+            </article>
+            <article class="stat-card">
+                <p class="stat-label">Diff</p>
+                <span class="stat-value">{{ playerStats.goal_diff }}</span>
+            </article>
+        </div>
+    </section>
+
+    <section class="profile-analysis-grid" aria-label="Forma a porovnanie">
+        <article class="profile-card">
+            <div class="card-head">
+                <div>
+                    <p class="eyebrow">Vývoj formy</p>
+                    <h2 class="card-title">Góly podľa zápasu</h2>
+                </div>
+                <span class="mini-chip">{{ playerStats.matches }} zápasov</span>
+            </div>
+
+            {% if playerChartMatches|length %}
+                <div class="goal-chart goal-chart-smooth" aria-label="Graf gólov podľa zápasu">
+                    <div class="goal-chart-y">
+                        <span>{{ playerChartMaxGoals }}</span>
+                        <span>{{ (playerChartMaxGoals / 2)|round(0, 'ceil') }}</span>
+                        <span>0</span>
+                    </div>
+                    <div class="goal-line-wrap">
+                        <svg class="goal-line-svg" viewBox="0 0 1000 300" preserveAspectRatio="none" role="img" aria-label="Počet gólov v jednotlivých zápasoch">
+                            <defs>
+                                <linearGradient id="playerGoalArea" x1="0" x2="0" y1="0" y2="1">
+                                    <stop offset="0%" stop-color="#ffb3ad" stop-opacity="0.3"></stop>
+                                    <stop offset="100%" stop-color="#ffb3ad" stop-opacity="0"></stop>
+                                </linearGradient>
+                            </defs>
+                            <line x1="0" y1="20" x2="1000" y2="20" class="goal-grid-line"></line>
+                            <line x1="0" y1="150" x2="1000" y2="150" class="goal-grid-line"></line>
+                            <line x1="0" y1="280" x2="1000" y2="280" class="goal-axis-line"></line>
+                            <path d="{{ playerChart.area }}" class="goal-area"></path>
+                            <path d="{{ playerChart.line }}" class="goal-line"></path>
+                            {% for point in playerChart.points %}
+                                <g class="goal-point-group" tabindex="0">
+                                    <circle cx="{{ point.x }}" cy="{{ point.y }}" r="7" class="goal-point"></circle>
+                                    <foreignObject x="{{ point.tooltip_x }}" y="{{ point.tooltip_y }}" width="116" height="42" class="goal-tooltip-object">
+                                        <div xmlns="http://www.w3.org/1999/xhtml" class="goal-tooltip">
+                                            <strong>{{ point.goals }} G</strong>
+                                            <span>Zápas #{{ point.number }}</span>
+                                        </div>
+                                    </foreignObject>
+                                </g>
+                            {% endfor %}
+                        </svg>
+                        <div class="goal-line-x">
+                            {% for match in playerChartMatches %}
+                                <span>{{ match.number }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-axis-labels">
+                    <span>Y: góly</span>
+                    <span>X: zápasy 1-{{ playerStats.matches }}</span>
+                </div>
+            {% else %}
+                <p class="muted">Zatiaľ bez odohraných zápasov.</p>
+            {% endif %}
+        </article>
+
+        <article class="profile-card">
+            <p class="eyebrow">Porovnanie s priemerom</p>
+            <h2 class="card-title">Výkon</h2>
+            <div class="progress-list">
+                <div>
+                    <div class="progress-head">
+                        <span>Win rate</span>
+                        <strong>{{ playerStats.win_rate }}%</strong>
+                    </div>
+                    <div class="progress-track"><span style="width: {{ playerStats.win_rate }}%;"></span></div>
+                </div>
+                <div>
+                    <div class="progress-head">
+                        <span>Účasť</span>
+                        <strong>{{ playerStats.attendance }}%</strong>
+                    </div>
+                    <div class="progress-track tertiary"><span style="width: {{ playerStats.attendance }}%;"></span></div>
+                </div>
+                <div>
+                    <div class="progress-head">
+                        <span>Červený / žltý tím</span>
+                        <strong>{{ playerStats.red_matches }} / {{ playerStats.yellow_matches }}</strong>
+                    </div>
+                    <div class="profile-team-split">
+                        <span class="red-text">Červení {{ playerStats.red_matches }}</span>
+                        <span class="yellow-text">Žltí {{ playerStats.yellow_matches }}</span>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </section>
+
+    <section class="table-panel" aria-labelledby="historyTitle">
+        <div class="card-head">
+            <div>
+                <p class="eyebrow">História zápasov</p>
+                <h2 class="card-title" id="historyTitle">Posledné zápasy</h2>
+            </div>
+        </div>
+
+        {% if playerMatches|length %}
+            <div class="table-wrap" style="margin-top:16px;">
+                <table class="data-table player-history-table">
+                    <thead>
+                        <tr>
+                            <th>Dátum</th>
+                            <th class="hide-mobile">Zápas</th>
+                            <th class="hide-mobile">Tím</th>
+                            <th>Výsledok</th>
+                            <th>Góly</th>
+                            <th>Hodnotenie</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for match in playerMatches %}
+                            <tr class="clickable-row" data-href="{{ 'match'|page({ id: match.id }) }}">
+                                <td>{{ match.date ? (match.date|date('d.m.Y')) : '-' }}</td>
+                                <td class="hide-mobile"><a href="{{ 'match'|page({ id: match.id }) }}">Červení vs Žltí</a></td>
+                                <td class="hide-mobile">{{ match.team == 'red' ? 'Červení' : 'Žltí' }}</td>
+                                <td>
+                                    <span class="{{ match.result == 'V' ? 'accent-text' : (match.result == 'P' ? 'red-text' : 'yellow-text') }}">
+                                        {{ match.result }} ({{ match.score }})
+                                    </span>
+                                </td>
+                                <td>{{ match.goals }}</td>
+                                <td><span class="rating-badge {{ match.rating_class }}">{{ match.rating|number_format(1, '.', '') }}</span></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="muted">Hráč zatiaľ nemá odohrané zápasy.</p>
+        {% endif %}
+    </section>
+</section>
+{% else %}
+<section class="panel" style="padding:16px;">
+    <p class="muted" style="margin:0;">Hráč nebol nájdený.</p>
+</section>
+{% endif %}
+
+{% put scripts %}
+<script>
+(function playerHistoryRows(){
+    document.querySelectorAll('.clickable-row[data-href]').forEach((row) => {
+        row.addEventListener('click', (event) => {
+            if (event.target.closest('a')) return;
+            window.location.href = row.dataset.href;
+        });
+    });
+})();
+</script>
+{% endput %}
